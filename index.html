@@ -283,16 +283,16 @@ const GNAME={m3:'Spoj 3 dobroty',pex:'Pexeso',slova:'Skládání slov',karty:'Ka
 const gameFor=l=>CYCLE[(l-1)%CYCLE.length];
 let G=null;
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
-function startLevel(){const g=gameFor(S.lvl);showScreen('game');$('garea').innerHTML='';$('garea').style.justifyContent=g==='m3'||g==='pex'?'center':'flex-start';$('goal').innerHTML='';$('gfoot').innerHTML='';$('gmoves').style.display='none';
+function startLevel(force){const g=typeof force==='string'?force:gameFor(S.lvl);showScreen('game');$('garea').innerHTML='';$('garea').style.justifyContent=g==='m3'||g==='pex'?'center':'flex-start';$('goal').innerHTML='';$('gfoot').innerHTML='';$('gmoves').style.display='none';
  $('gtitle').innerHTML=`${GNAME[g]}<small>Úroveň ${S.lvl}${S.lvl<=200?'/200':''}</small>`;G={type:g,over:false};({m3:m3Start,pex:pexStart,slova:wordStart,karty:cardStart,sib:sibStart})[g]()}
-$('play').addEventListener('click',startLevel);
+$('play').addEventListener('click',()=>startLevel());
 $('gback').addEventListener('click',()=>showModal('<h2>Odejít z kola?</h2><p>Kolo se nezapočítá, ale nic neztratíš.</p>',[{t:'Hrát dál',alt:1},{t:'Na ranč',f:goHome}]));
 function goHome(){G=null;showScreen('home');renderHome()}
 function win(extra){if(!G||G.over)return;G.over=true;const coins=20+Math.min(40,S.lvl*2)+(extra||0);S.stars++;S.coins+=coins;S.lvl++;save();topUI();
  if(S.lvl===201){setTimeout(()=>showModal(`<div class="big"><img src="${icon('horse')}" width="86" height="86" alt=""></div><h2>Všech 200 kol je hotových!</h2><p>Jsi legenda ranče. Tetička Marci peče dort a koně tleskají kopyty. Hrát můžeš dál, jak dlouho budeš chtít.</p>`,[{t:'Na ranč',f:goHome}]),500);return}
  const bk=(S.lvl-1)%4===0?['cist','kyd','seno'][((S.lvl-1)/4)%3]:null;
  setTimeout(()=>showModal(`<div class="big"><img src="${icon('star')}" width="80" height="80" alt=""></div><h2>${['Hyjé! Vyhrála jsi!','Paráda!','Jsi jednička!','Koně tleskají kopyty!'][rnd(4)]}</h2><p>+1 hvězdička · +${coins} podkoviček</p>${bk?`<p><b>Čeká tě odpočinkové bonusové kolo: ${BON[bk]}</b></p>`:''}`,bk?[{t:'Na ranč',alt:1,f:goHome},{t:'Bonus: '+BON[bk],f:()=>bonusStart(bk)}]:[{t:'Na ranč',f:goHome},{t:'Další kolo',f:startLevel}]),500)}
-function lose(msg,buyTxt,cost,onBuy){G.over=true;setTimeout(()=>showModal(`<h2>${msg}</h2><p>Nevadí, zkusíme to znovu.</p>`,[...(cost?[{t:`${buyTxt} · ${cost} podk.`,keep:1,f:()=>{if(S.coins<cost){toast('Na to zatím nemáš dost podkoviček.');return}S.coins-=cost;save();modal.classList.remove('show');G.over=false;onBuy()}}]:[]),{t:'Zkusit znovu',f:startLevel},{t:'Na ranč',alt:1,f:goHome}]),400)}
+function lose(msg,buyTxt,cost,onBuy){G.over=true;setTimeout(()=>showModal(`<h2>${msg}</h2><p>Nevadí, zkusíme to znovu.</p>`,[...(cost?[{t:`${buyTxt} · ${cost} podk.`,keep:1,f:()=>{if(S.coins<cost){toast('Na to zatím nemáš dost podkoviček.');return}S.coins-=cost;save();modal.classList.remove('show');G.over=false;onBuy()}}]:[]),{t:'Zkusit znovu',f:()=>startLevel(G&&G.type)},{t:'Na ranč',alt:1,f:goHome}]),400)}
 function setMoves(n){const m=$('gmoves');m.style.display='flex';m.textContent='Tahy: '+n}
 function boostBtn(txt,cost,f){const b=document.createElement('button');b.className='boost';b.innerHTML=`${txt} <img src="${icon('shoe')}" alt="">${cost}`;b.onclick=()=>{if(!G||G.over)return;if(S.coins<cost){toast('Nemáš dost podkoviček. Vyber je od zvířátek na ranči.');return}if(f()!==false){S.coins-=cost;save();$('coins').textContent=Math.floor(S.coins)}};$('gfoot').appendChild(b)}
 
@@ -524,7 +524,8 @@ setInterval(topUI,1000);
 setInterval(()=>{if($('home').classList.contains('on')){tickIdle();$('colAmt').textContent=Math.floor(S.idle);$('coins').textContent=Math.floor(S.coins);$('stars').textContent=S.stars}save()},3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('home').classList.contains('on'))renderHome();else save()});
 sizeFarm();renderHome();requestAnimationFrame(floop);
-if(!S.intro){S.intro=1;save();showModal(LETTER,[{t:'Hyjé, jdeme na to!'}])}
+const HASHG={spoj3:'m3',pexeso:'pex',slova:'slova',karty:'karty',sibenice:'sib'}[location.hash.slice(1)];
+if(!S.intro){S.intro=1;save();showModal(LETTER,[{t:'Hyjé, jdeme na to!',f:()=>HASHG&&startLevel(HASHG)}])}else if(HASHG)startLevel(HASHG);
 }
 </script>
 </body></html>

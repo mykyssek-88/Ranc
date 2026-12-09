@@ -278,13 +278,13 @@ function dbFlush(){dbT=null;if(!DBDOC||dbPend===dbLast)return;const j=dbPend;DBD
 }catch(e){}})();
 
 /* ================= game routing ================= */
-const CYCLE=['m3','m3','pex','m3','slova','m3','karty','pex','m3','slova','karty','m3'];
-const GNAME={m3:'Spoj 3 dobroty',pex:'Pexeso',slova:'Skládání slov',karty:'Karty: Tři vrcholy'};
+const CYCLE=['m3','m3','pex','m3','slova','sib','m3','karty','pex','m3','sib','slova','karty','m3'];
+const GNAME={m3:'Spoj 3 dobroty',pex:'Pexeso',slova:'Skládání slov',karty:'Karty: Tři vrcholy',sib:'Neshoď jezdce'};
 const gameFor=l=>CYCLE[(l-1)%CYCLE.length];
 let G=null;
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
 function startLevel(){const g=gameFor(S.lvl);showScreen('game');$('garea').innerHTML='';$('garea').style.justifyContent=g==='m3'||g==='pex'?'center':'flex-start';$('goal').innerHTML='';$('gfoot').innerHTML='';$('gmoves').style.display='none';
- $('gtitle').innerHTML=`${GNAME[g]}<small>Úroveň ${S.lvl}${S.lvl<=200?'/200':''}</small>`;G={type:g,over:false};({m3:m3Start,pex:pexStart,slova:wordStart,karty:cardStart})[g]()}
+ $('gtitle').innerHTML=`${GNAME[g]}<small>Úroveň ${S.lvl}${S.lvl<=200?'/200':''}</small>`;G={type:g,over:false};({m3:m3Start,pex:pexStart,slova:wordStart,karty:cardStart,sib:sibStart})[g]()}
 $('play').addEventListener('click',startLevel);
 $('gback').addEventListener('click',()=>showModal('<h2>Odejít z kola?</h2><p>Kolo se nezapočítá, ale nic neztratíš.</p>',[{t:'Hrát dál',alt:1},{t:'Na ranč',f:goHome}]));
 function goHome(){G=null;showScreen('home');renderHome()}
@@ -430,6 +430,42 @@ function cardDraw(){if(!G||G.type!=='karty')return;const K=G.k,t=$('kt');if(!t)r
  t.querySelectorAll('[data-c]').forEach(el=>el.onclick=()=>cardTap(K.cards[+el.dataset.c]));$('kstock').onclick=()=>{if(G.over||!K.stock.length)return;K.waste.push(K.stock.pop());K.streak=0;cardDraw();cardCheck()}}
 function cardTap(c){const K=G.k;if(G.over||!isFree(c))return;const w=K.waste[K.waste.length-1];const d=Math.abs(c.r-w.r);if(d===1||d===12){c.gone=true;K.waste.push(c);K.streak++;if(K.streak>=3)S.coins+=K.streak;cardDraw();cardCheck()}else toast('Potřebuješ kartu o 1 vyšší nebo nižší')}
 function cardCheck(){const K=G.k;if(K.cards.every(c=>c.gone)){win(K.stock.length*3);return}if(!K.stock.length){const w=K.waste[K.waste.length-1];const can=K.cards.some(c=>!c.gone&&isFree(c)&&[1,12].includes(Math.abs(c.r-w.r)));if(!can)lose('Došly karty','+5 karet',60,()=>{for(let i=0;i<5;i++)K.stock.push({r:1+rnd(13),s:rnd(4)});cardDraw()})}}
+
+/* ================= NESHOĎ JEZDCE (šibenice) ================= */
+const VETY=['DAROVANÉMU KONI NA ZUBY NEHLEĎ','POMALU JEDEŠ, DÁL DOJEDEŠ','KDO NESPADL, TEN NEJEZDIL','PATY DOLŮ, ZÁDA ROVNĚ','VYČIŠTĚNÝ KŮŇ SE HNED VYVÁLÍ V BLÁTĚ','KONĚ PŘIVEDEŠ K VODĚ, ALE PÍT HO NEDONUTÍŠ','AŤ SE STARÁ KŮŇ, TEN MÁ VELKOU HLAVU','KŮŇ VÍ, KDO MÁ V KAPSE MRKEV','VŠECHNY PENÍZE PADNOU NA KONĚ','VONÍM JAKO STÁJ A JSEM ŠŤASTNÁ','KLUS, CVAL A HLAVNĚ NESPADNOUT','KŮŇ ZASE ODMÍTL SKOK','NEJDŘÍV NAKRMIT KONĚ, PAK SEBE','HOLKY OD KONÍ SE NEBOJÍ BLÁTA','ZASE JSEM DOMA CELÁ OD SENA','NA KONI JE NEJLEPŠÍ VÝHLED','VÝKRMNÝ POBYT U TETIČKY MARCI','KOPYTA VYČISTIT A VYMAZAT','PODSEDLÁK, DEČKA A JEDEME','KOBYLA MÁ ZASE SVOJE DNY'];
+const nrm=ch=>ch.normalize('NFD').replace(/[̀-ͯ]/g,'');
+function sibStart(){const f=Math.min(1,(S.lvl-1)/199);const v=VETY[(S.sibN||0)%VETY.length];const H={v,max:Math.round(7-2*f),miss:0,used:[],fall:0,t:0,x:0};G.h=H;
+ $('goal').innerHTML=`<div class="gl"><img src="${icon('horse')}" alt="">Uhodni koňskou hlášku a nespadni</div>`;
+ const a=$('garea');a.innerHTML=`<canvas id="hc" style="width:100%;max-width:440px;aspect-ratio:2/1;display:block"></canvas><div id="hv" style="display:flex;flex-wrap:wrap;gap:10px 14px;justify-content:center;margin:10px 4px;max-width:440px"></div><div id="hk" style="display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;width:100%;max-width:440px;margin-top:auto"></div>`;
+ const keys='AÁBCČDĎEÉĚFGHIÍJKLMNŇOÓPRŘSŠTŤUÚŮVYÝZŽ';const base=[...new Set([...keys].map(nrm))];
+ $('hk').innerHTML=base.map(k=>`<button data-k="${k}" style="min-height:44px;border:0;border-radius:9px;background:#fffaf0;box-shadow:0 2px 0 #e0d2b0;font-weight:900;font-size:18px;color:#5a3a22">${k}</button>`).join('');
+ $('hk').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)sibGuess(b.dataset.k)};
+ boostBtn('Odkrýt písmeno',30,()=>{const left=[...new Set([...H.v].filter(c=>/\p{L}/u.test(c)).map(nrm))].filter(k=>!H.used.includes(k));if(!left.length||G.over)return false;sibGuess(left[rnd(left.length)])});
+ sibDraw();const cv=$('hc'),c=cv.getContext('2d');H.cv=cv;H.c=c;let last=0;
+ const loop=now=>{if(!G||G.h!==H)return;const dt=Math.max(0,Math.min(.05,(now-(last||now))/1000));last=now;H.t+=dt;sibScene(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+function sibDraw(){const H=G.h;$('hv').innerHTML=H.v.split(' ').map(w=>`<div style="display:flex;gap:3px">${[...w].map(ch=>{const isL=/\p{L}/u.test(ch);const show=!isL||H.used.includes(nrm(ch))||H.win;return isL?`<span style="width:26px;height:34px;border-bottom:3px solid #8a5a35;display:flex;align-items:flex-end;justify-content:center;font-weight:900;font-size:22px;color:${H.used.includes(nrm(ch))?'#33402f':'#c0453a'}">${show?ch:''}</span>`:`<span style="font-weight:900;font-size:22px;align-self:flex-end">${ch}</span>`}).join('')}</div>`).join('');
+ document.querySelectorAll('#hk button').forEach(b=>{const k=b.dataset.k;if(H.used.includes(k)){b.disabled=true;const hit=[...H.v].some(c=>nrm(c)===k);b.style.background=hit?'#5aa64b':'#d9cbb0';b.style.color=hit?'#fff':'#9a8c72';b.style.boxShadow='none'}})}
+function sibGuess(k){const H=G.h;if(G.over||H.used.includes(k))return;H.used.push(k);const hit=[...H.v].some(c=>nrm(c)===k);
+ if(hit){H.jump=1;const done=[...H.v].filter(c=>/\p{L}/u.test(c)).every(c=>H.used.includes(nrm(c)));sibDraw();if(done){S.sibN=(S.sibN||0)+1;H.win=1;win((H.max-H.miss)*4)}}
+ else{H.miss++;H.shake=1;sibDraw();if(H.miss<H.max)toast(['Kůň zaškobrtl!','Jezdec se zakymácel!','Kůň odmítl skok!','Uf, to bylo o fous!'][rnd(4)]+` (${H.max-H.miss} pokusů zbývá)`);
+  if(H.miss>=H.max){H.fall=.001;G.over=true;sibDraw();setTimeout(()=>{G.over=false;lose('Spadla jsi z koně!','Nasednout znovu +3',50,()=>{H.max+=3;H.fall=0;sibDraw()})},1400)}}}
+function sibScene(dt){const H=G.h,cv=H.cv,c=H.c;const w=cv.clientWidth,h=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}c.setTransform(cv.width/400,0,0,cv.height/200,0,0);
+ const sky=c.createLinearGradient(0,0,0,200);sky.addColorStop(0,'#9fd6f2');sky.addColorStop(1,'#e2f3fa');c.fillStyle=sky;c.fillRect(0,0,400,200);
+ c.fillStyle='#a8d08d';c.beginPath();c.moveTo(0,120);c.quadraticCurveTo(120,90,240,118);c.quadraticCurveTo(330,100,400,115);c.lineTo(400,200);c.lineTo(0,200);c.fill();c.fillStyle='#e8d1a0';c.fillRect(0,150,400,50);
+ const letters=[...new Set([...H.v].filter(ch=>/\p{L}/u.test(ch)).map(nrm))];const prog=letters.filter(k=>H.used.includes(k)).length/letters.length;
+ H.x+=((40+prog*300)-H.x)*Math.min(1,dt*3);
+ for(let i=0;i<6;i++){const fx=80+i*55;c.fillStyle='#fff';c.fillRect(fx-2,128,4,24);c.fillRect(fx+18,128,4,24);c.fillStyle=['#e2453c','#3a7bd5','#f7c325'][i%3];c.fillRect(fx-2,134,24,4)}
+ c.fillStyle='#8a5a35';c.fillRect(372,110,3,42);c.fillStyle='#e2453c';c.beginPath();c.moveTo(375,110);c.lineTo(395,116);c.lineTo(375,122);c.fill();
+ H.jump=Math.max(0,(H.jump||0)-dt*2);H.shake=Math.max(0,(H.shake||0)-dt*2.5);
+ const jy=Math.sin((1-H.jump)*Math.PI)*(H.jump>0?22:0);const sh=H.shake?Math.sin(H.t*60)*3*H.shake:0;
+ const o={x:H.x+sh,y:152-jy,hop:0,w:G.over&&!H.win?1:0,ph:H.t*9,flip:1};quad(c,o,2.6,'horse',COATS[(S.sibN||0)%COATS.length]);
+ // rider
+ const tilt=H.fall?Math.min(1.6,0.5+H.fall*2):H.miss/H.max*0.9;if(H.fall)H.fall+=dt;
+ const rx=H.fall?o.x-10-Math.min(1,H.fall)*30:o.x-2,ry=H.fall?Math.min(150,o.y-30+H.fall*120):o.y-28;
+ c.save();c.translate(rx,ry);c.rotate(-tilt);c.fillStyle='#3d6b8e';c.fillRect(-3,0,6,12);c.fillStyle='#ef5b78';rr(c,-6,-16,12,17,4);c.fill();c.fillStyle='#f3d2b3';c.beginPath();c.arc(0,-21,5.5,0,7);c.fill();c.fillStyle='#2b2b2b';c.beginPath();c.arc(0,-23,6,Math.PI,0);c.fill();c.restore();
+ if(H.fall>0.9){c.fillStyle='#33402f';c.font='900 18px Nunito,system-ui';c.textAlign='center';c.fillText('Bum! 💫',rx,ry-30)}
+ // tries
+ for(let i=0;i<H.max;i++){drawIcon(c,i<H.max-H.miss?'heart':'shoe',18+i*24,18,20)}}
 
 /* ================= BONUS (odpočinková kola) ================= */
 const BON={cist:'Čištění koně',kyd:'Kydání hnoje',seno:'Vezení sena'};

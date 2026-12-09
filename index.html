@@ -101,6 +101,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 const KEY='rancMarci1';
 let S={lvl:1,stars:0,coins:60,done:[],names:{},pig:1,last:Date.now(),idle:0,intro:0,wordN:0};
 try{const d=JSON.parse(store.get(KEY)||'null');if(d)S=Object.assign(S,d)}catch(e){}
+const topUI=()=>{const a=document.getElementById('stars'),b=document.getElementById('coins');if(a)a.textContent=S.stars;if(b)b.textContent=Math.floor(S.coins)};
 const save=()=>{S.saved=Date.now();const j=JSON.stringify(S);store.set(KEY,j);dbPush(j)};
 const $=id=>document.getElementById(id);
 const rnd=n=>Math.floor(Math.random()*n);
@@ -287,7 +288,7 @@ function startLevel(){const g=gameFor(S.lvl);showScreen('game');$('garea').inner
 $('play').addEventListener('click',startLevel);
 $('gback').addEventListener('click',()=>showModal('<h2>Odejít z kola?</h2><p>Kolo se nezapočítá, ale nic neztratíš.</p>',[{t:'Hrát dál',alt:1},{t:'Na ranč',f:goHome}]));
 function goHome(){G=null;showScreen('home');renderHome()}
-function win(extra){if(!G||G.over)return;G.over=true;const coins=20+Math.min(40,S.lvl*2)+(extra||0);S.stars++;S.coins+=coins;S.lvl++;save();
+function win(extra){if(!G||G.over)return;G.over=true;const coins=20+Math.min(40,S.lvl*2)+(extra||0);S.stars++;S.coins+=coins;S.lvl++;save();topUI();
  if(S.lvl===201){setTimeout(()=>showModal(`<div class="big"><img src="${icon('horse')}" width="86" height="86" alt=""></div><h2>Všech 200 kol je hotových!</h2><p>Jsi legenda ranče. Tetička Marci peče dort a koně tleskají kopyty. Hrát můžeš dál, jak dlouho budeš chtít.</p>`,[{t:'Na ranč',f:goHome}]),500);return}
  const bk=(S.lvl-1)%4===0?['cist','kyd','seno'][((S.lvl-1)/4)%3]:null;
  setTimeout(()=>showModal(`<div class="big"><img src="${icon('star')}" width="80" height="80" alt=""></div><h2>${['Hyjé! Vyhrála jsi!','Paráda!','Jsi jednička!','Koně tleskají kopyty!'][rnd(4)]}</h2><p>+1 hvězdička · +${coins} podkoviček</p>${bk?`<p><b>Čeká tě odpočinkové bonusové kolo: ${BON[bk]}</b></p>`:''}`,bk?[{t:'Na ranč',alt:1,f:goHome},{t:'Bonus: '+BON[bk],f:()=>bonusStart(bk)}]:[{t:'Na ranč',f:goHome},{t:'Další kolo',f:startLevel}]),500)}
@@ -451,7 +452,7 @@ function bonusStart(bt){showScreen('game');const a=$('garea');a.innerHTML='';a.s
   const mv=e=>{B.cart=Math.max(120,Math.min(350,pt(e)[0]))};cv.addEventListener('pointerdown',mv);cv.addEventListener('pointermove',mv)}
  let last=0;const loop=now=>{if(!G||G.b!==B)return;const dt=Math.max(0,Math.min(.05,(now-(last||now))/1000));last=now;B.t+=dt;bonusDraw(B,dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
 function mudCount(B){const d=B.m.getImageData(0,0,BW,BH).data;let n=0;for(let i=3;i<d.length;i+=64)if(d[i]>40)n++;return n}
-function bonusDone(msg){if(G.over)return;G.over=true;const coins=30+S.lvl*3;S.coins+=coins;save();setTimeout(()=>showModal(`<div class="big"><img src="${icon('heart')}" width="80" height="80" alt=""></div><h2>${msg}</h2><p>+${coins} podkoviček</p>`,[{t:'Na ranč',f:goHome},{t:'Další kolo',f:startLevel}]),700)}
+function bonusDone(msg){if(G.over)return;G.over=true;const coins=30+S.lvl*3;S.coins+=coins;save();topUI();setTimeout(()=>showModal(`<div class="big"><img src="${icon('heart')}" width="80" height="80" alt=""></div><h2>${msg}</h2><p>+${coins} podkoviček</p>`,[{t:'Na ranč',f:goHome},{t:'Další kolo',f:startLevel}]),700)}
 function bonusDraw(B,dt){const c=B.c;c.clearRect(0,0,BW,BH);
  if(G.bt==='cist'){c.fillStyle='#d9c39a';rr(c,0,0,BW,BH,18);c.fill();c.fillStyle='#c4a877';for(let i=0;i<8;i++)c.fillRect(0,40+i*52,BW,3);c.fillStyle='#e8d6b0';c.fillRect(0,360,BW,80);
   quad(c,B.o,7.5,'horse',B.coat);c.drawImage(B.mud,0,0,BW,BH);
@@ -483,6 +484,7 @@ function bonusDraw(B,dt){const c=B.c;c.clearRect(0,0,BW,BH);
 let flast=0;
 function floop(now){const dt=Math.max(0,Math.min(.05,(now-(flast||now))/1000));flast=now;if($('home').classList.contains('on'))drawFarm(dt);requestAnimationFrame(floop)}
 const fro=new ResizeObserver(()=>{sizeFarm();if(G&&G.type==='m3'&&m3&&m3.cv)m3size();if(G&&G.type==='bonus'&&G.b)G.b.size()});fro.observe(farm);fro.observe($('garea'));
+setInterval(topUI,1000);
 setInterval(()=>{if($('home').classList.contains('on')){tickIdle();$('colAmt').textContent=Math.floor(S.idle);$('coins').textContent=Math.floor(S.coins);$('stars').textContent=S.stars}save()},3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('home').classList.contains('on'))renderHome();else save()});
 sizeFarm();renderHome();requestAnimationFrame(floop);

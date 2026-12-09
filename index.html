@@ -289,7 +289,7 @@ $('gback').addEventListener('click',()=>showModal('<h2>Odejít z kola?</h2><p>Ko
 function goHome(){G=null;showScreen('home');renderHome()}
 function win(extra){if(!G||G.over)return;G.over=true;const coins=20+Math.min(40,S.lvl*2)+(extra||0);S.stars++;S.coins+=coins;S.lvl++;save();
  if(S.lvl===201){setTimeout(()=>showModal(`<div class="big"><img src="${icon('horse')}" width="86" height="86" alt=""></div><h2>Všech 200 kol je hotových!</h2><p>Jsi legenda ranče. Tetička Marci peče dort a koně tleskají kopyty. Hrát můžeš dál, jak dlouho budeš chtít.</p>`,[{t:'Na ranč',f:goHome}]),500);return}
- const bk=(S.lvl-1)%10===0?['cist','kyd','seno'][((S.lvl-1)/10)%3]:null;
+ const bk=(S.lvl-1)%4===0?['cist','kyd','seno'][((S.lvl-1)/4)%3]:null;
  setTimeout(()=>showModal(`<div class="big"><img src="${icon('star')}" width="80" height="80" alt=""></div><h2>${['Hyjé! Vyhrála jsi!','Paráda!','Jsi jednička!','Koně tleskají kopyty!'][rnd(4)]}</h2><p>+1 hvězdička · +${coins} podkoviček</p>${bk?`<p><b>Čeká tě odpočinkové bonusové kolo: ${BON[bk]}</b></p>`:''}`,bk?[{t:'Na ranč',alt:1,f:goHome},{t:'Bonus: '+BON[bk],f:()=>bonusStart(bk)}]:[{t:'Na ranč',f:goHome},{t:'Další kolo',f:startLevel}]),500)}
 function lose(msg,buyTxt,cost,onBuy){G.over=true;setTimeout(()=>showModal(`<h2>${msg}</h2><p>Nevadí, zkusíme to znovu.</p>`,[...(cost?[{t:`${buyTxt} · ${cost} podk.`,keep:1,f:()=>{if(S.coins<cost){toast('Na to zatím nemáš dost podkoviček.');return}S.coins-=cost;save();modal.classList.remove('show');G.over=false;onBuy()}}]:[]),{t:'Zkusit znovu',f:startLevel},{t:'Na ranč',alt:1,f:goHome}]),400)}
 function setMoves(n){const m=$('gmoves');m.style.display='flex';m.textContent='Tahy: '+n}

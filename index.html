@@ -526,6 +526,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('home')
 sizeFarm();renderHome();requestAnimationFrame(floop);
 const HASHG={spoj3:'m3',pexeso:'pex',slova:'slova',karty:'karty',sibenice:'sib'}[location.hash.slice(1)];
 if(!S.intro){S.intro=1;save();showModal(LETTER,[{t:'Hyjé, jdeme na to!',f:()=>HASHG&&startLevel(HASHG)}])}else if(HASHG)startLevel(HASHG);
+addEventListener('hashchange',()=>{const g={spoj3:'m3',pexeso:'pex',slova:'slova',karty:'karty',sibenice:'sib'}[location.hash.slice(1)];if(g){modal.classList.remove('show');startLevel(g)}});
 }
 </script>
 </body></html>
